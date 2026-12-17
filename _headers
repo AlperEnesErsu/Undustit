@@ -3,6 +3,7 @@
 # Content-Security-Policy, by source:
 #   self                         the site itself
 #   cdn.jsdelivr.net             the Supabase client library (assets/ud/temel.js, assets/veri.js)
+#   blob: (connect-src)          a 3D model's own textures: the viewer unpacks them from the .glb and reads them back
 #   *.supabase.co                the database, sign-in and stored photos (https and the realtime socket)
 #   challenges.cloudflare.com    Turnstile spam protection (script and its frame)
 # Inline scripts stay allowed: every page sets itself up in a small inline <script>, and stil.js picks the look
@@ -10,7 +11,7 @@
 # forms posting to other sites, data leaving for unknown hosts.
 # Cross-Origin-Opener-Policy: a page opened from here (a share link) cannot reach back into this window.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' blob: https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

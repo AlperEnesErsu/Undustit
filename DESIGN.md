@@ -551,6 +551,26 @@ Denetim raporu §4, aşama 1: elinde 3D dosyası olan yükler.
 - **Neden model-viewer:** tek etiket, dokunmatik döndürme, AR ve erişilebilir alt metin hazır; yalnız modeli olan sayfada
   yüklenir (yaklaşık 250 KB). Draco sıkıştırmalı modeller CSP yüzünden açılmaz, firma rehberinde yazıyor.
 - Aşama 2 (fotoğraflardan 3D üretmek) hâlâ plan: servis ve ücret kararı bekliyor.
+- **Vaka 01'in kendi modeli (17 Aralık 2026):** `assets/model/civata.glb` (1,3 MB, gerçek ölçü), `node tools/civata-glb.mjs`
+  ile üretilir; ilk hâli VoiceCloning deposundaki görüntüleyici. Sayfanın üstündeki çizim, model hazır olunca yerini ona
+  bırakır (hazır olmazsa çizim kalır; veri tasarrufu açıkken hiç yüklenmez). Yalnız döner, yakınlaşmaz: tekerlek sayfayı
+  kaydırsın. Föyde yakınlaşır. Somuna dokununca (klavyede Enter) sökülür,
+  bir daha dokununca takılır (`somun-sok` hareketi); ayrı düğme yok, ipucu satırı söyler. Yönetimden model
+  yüklenirse onunki geçer. Gövdedeki kaplama gerçek parçanın: 4K videonun bir karesinden açılıp ışığı alındı
+  (`tools/civata-doku.png`); baş, somun ve diş üretilmiş doku. Gerçek parçanın başındaki üretici adı modele konmadı: vakada firma anonim.
+- CSP `connect-src` içinde `blob:` şart: dokulu `.glb` görsellerini öyle okur, yoksa model bembeyaz çıkar.
+
+- **Ana sayfada da aynı model (17 Aralık 2026):** açık vaka kartındaki çizim modele döner (`mountCase`). Çerçeve 16/9, kamera
+  daha yakın: baş solda, somun sağda, somun çıkınca da çerçevede kalır. Renk nötr çelik grisi; videodaki yeşile çalan
+  ton ve koyu lekeler küçük ekranda kir gibi durduğu için lekeler yarı güçte.
+
+## Kişisel veriler (17 Aralık 2026)
+
+- **Ölçüm izne bağlı:** sağ altta küçük kart (solda fikir kutusunu örtüyordu), iki eşit düğme ("İzin verme", "İzin ver"). Yanıta kadar hiçbir şey kaydedilmez,
+  `ud_cihaz` yazılmaz; fikir yazan ya da "alırdım" diyen için kimlik yine yazılır (çift oyu önler). Alt bilgideki
+  "Ölçüm tercihi" kartı yeniden açar.
+- **Formlarda onay kutusu yok:** tek satır bilgi ve (metin yayındaysa) aydınlatma bağlantısı. Yanıt vermek rızaya dayanmaz.
+- **Hesap silme:** "Benim" sayfasının sonunda, iki adımda.
 
 ## Yönetim sadeleşti (21 Kasım 2026)
 
@@ -640,3 +660,11 @@ Kaydet, "Hepsini çözüldü yap" (onaylı) ve "Çözülenleri de göster". Kay�
   sayfanın iki dilini hreflang ile söyler.
 - Sitelinks (sonucun altındaki alt bağlantılar) Google'ın kararıdır; açık site adı, düzenli menü ve site haritası
   yalnız olasılığı artırır.
+
+## E-posta tercihleri ve yorum bildirimi (24 Kasım 2026)
+
+- `27-eposta-tercih.sql`: `email_prefs` (yorum, kazanan açık; duyuru kapalı başlar; `token` veritabanının), `unsubscribe()`,
+  yorum tetikleyicisi (fikir başına 6 saatte bir, `comment_notices`) → `bildirim` fonksiyonunda `yorum` olayı.
+- "Benim" > E-posta bildirimleri: üç kutu, "Kaydet" ve altında durum (kaydedildi / kaydedilmemiş değişiklik).
+- `/abonelik/?t=&tur=`: açılınca hiçbir şey olmaz (e-posta tarayıcıları bağlantıyı kendisi açar), düğmeyle biter; adres
+  temizlenir. Parametre `k` değil `tur`: `k` izlenen bağlantıların (QR) adı ve temel.js onu adresten siler.

@@ -9,7 +9,7 @@ window.UD_AYAR = {
   // Herkese açık iletişim adresi (iletisim/ sayfasında görünür). Boşken yalnız form.
   iletisim: '',
   // KVKK ve kullanım koşulları sayfaları: veri sorumlusu bilgileri girilip avukat okuyunca true yapın.
-  // true olunca alt bilgide bağlantılar ve formlardaki onayın yanında "Aydınlatma metni" görünür.
+  // true olunca alt bilgide bağlantılar ve formlardaki bilgi satırının yanında "Aydınlatma metni" görünür.
   yasal: false,
   // Perşembe yayınının adresi (YouTube, Twitch…). Doluyken persembe/ sayfasında "Yayına git" çıkar.
   yayin: '',

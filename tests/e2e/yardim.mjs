@@ -6,7 +6,9 @@ export const ADMIN_SIFRE = 'undustit';   // the local preview's admin password (
 const AYAR = `window.UD_AYAR = { supabaseUrl:'', supabaseAnon:'', adminler:['${ADMIN}'], iletisim:'', yasal:false, yayin:'' };`;
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  izin: ['evet', { option:true }],   // the answer to "may we measure?"; '' = not asked yet (kvkk.spec.mjs)
+  page: async ({ page, izin }, use) => {
+    if (izin) await page.addInitScript(v => { try { localStorage.getItem('ud-izin') || localStorage.setItem('ud-izin', v); } catch(e){} }, izin);
     const hatalar = [];
     // an error a test throws on purpose carries "[beklenen]" and does not count
     page.on('pageerror', e => { if (!String(e).includes('[beklenen]')) hatalar.push(String(e)); });

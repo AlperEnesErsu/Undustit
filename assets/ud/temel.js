@@ -91,8 +91,9 @@ const CASES = [];
 const V01 = { id:'vaka-01', name:T('ud.vaka1.ad'), tag:T('ud.vaka1.etiket'), short:'Vaka 01 · Cıvata', href:'vaka-01/', durum:'acik', adet:1e6 };
 // a case photo: an https address (Supabase Storage) or, in the local preview, a data URL
 const gorselAdresi = u => /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(u || '') ? u : '';
-// a 3D model (.glb, supabase/23-model.sql): an https address or, in the local preview, a data URL
-const modelAdresi = u => /^(https:\/\/|data:model\/gltf-binary;base64,)/i.test(u || '') ? u : '';
+// a 3D model (.glb, supabase/23-model.sql): an https address, one of the site's own (assets/model/) or, in the local
+// preview, a data URL
+const modelAdresi = u => /^(https:\/\/|data:model\/gltf-binary;base64,|(\.\.\/)*assets\/model\/[\w-]+\.glb$)/i.test(u || '') ? u : '';
 // A case's idea period: from its opening (acilis, set when it first goes "Açık") for sure_gun days. null before it
 // opens. Once it has run out the case takes no new ideas (the form closes, openCases() leaves it out) until the
 // admin moves it on or gives it more days; "alırdım" stays open. The same rule on every page and in the admin.
@@ -190,12 +191,14 @@ function modelViewerYukle(){
   return modelViewerP || (modelViewerP = new Promise((ok, no) => {
     const sc = document.createElement('script');
     sc.type = 'module'; sc.src = MODEL_VIEWER.src; sc.integrity = MODEL_VIEWER.sri; sc.crossOrigin = 'anonymous';
-    sc.onload = () => customElements.whenDefined('model-viewer').then(ok);
+    // by itself the viewer draws at a lower resolution when a phone is busy, and the model goes soft: keep it sharp
+    sc.onload = () => customElements.whenDefined('model-viewer').then(() => { customElements.get('model-viewer').minimumRenderScale = 1; ok(); });
     sc.onerror = () => { modelViewerP = null; no(new Error('model-viewer')); };
     document.head.append(sc);
   }));
 }
-// fig: a .foy-gorsel figure (it may already hold the photo). o: { model, poster, alt }
+// fig: a .foy-gorsel figure (it may already hold the photo). o: { model, poster, alt, orbit }
+// In a model that carries the "somun-sok" animation (tools/civata-glb.mjs) the nut comes off when touched.
 function model3d(fig, o){
   const src = modelAdresi(o && o.model);
   if (!fig || !src) return Promise.resolve(false);
@@ -204,6 +207,7 @@ function model3d(fig, o){
     const set = { src, alt:o.alt || T('ud.model.alt'), 'camera-controls':'', 'touch-action':'pan-y', 'shadow-intensity':'0.6',
       'interaction-prompt':'auto', ar:'', 'ar-modes':'webxr scene-viewer' };
     if (gorselAdresi(o.poster)) set.poster = o.poster;
+    if (o.orbit) set['camera-orbit'] = o.orbit;
     for (const k in set) mv.setAttribute(k, set[k]);
     // the AR button only where the phone can do it (model-viewer hides the slot otherwise)
     const ar = document.createElement('button');
@@ -215,10 +219,71 @@ function model3d(fig, o){
       if (gorselAdresi(o.poster)) fig.replaceChildren(el('img', { src:o.poster, alt:o.alt || '', decoding:'async' }));
       else { fig.classList.add('yok'); fig.replaceChildren(el('figcaption', { text:T('ud.model.hata') })); }
     });
+    const ipucu = el('figcaption', { class:'model-ipucu', text:T('ud.model.ipucu') });
+    mv.addEventListener('load', () => somunDokun(mv, ipucu), { once:true });
     fig.classList.remove('yok'); fig.classList.add('model3d');
-    fig.replaceChildren(mv, el('figcaption', { class:'model-ipucu', text:T('ud.model.ipucu') }));
+    fig.replaceChildren(mv, ipucu);
     return true;
   }).catch(() => false);   // no viewer: whatever the figure showed (the photo) stays
+}
+// Touching the nut takes it off, touching it again puts it back; Enter does the same from the keyboard. The clip is
+// moved by hand, so a second touch turns it back from wherever it is. A drag is still a turn of the model, not a touch.
+function somunDokun(mv, ipucu){
+  if (!(mv.availableAnimations || []).includes('somun-sok')) return;
+  ipucu.textContent = T('ud.model.somun');
+  let yer = 0, hedef = 0, son = 0, kare = 0, bas = null;
+  // choose the clip before the first touch: until then the viewer's duration is 0, and the nut would jump to the end
+  const hazir = (async () => { mv.animationName = 'somun-sok'; await mv.updateComplete; mv.play(); mv.pause(); mv.currentTime = 0; })();
+  const ilerle = an => {
+    const adim = Math.max(0, Math.min(.1, (an - son) / 1000)); son = an;   // a late frame slows the nut, it never jumps
+    yer = hedef > yer ? Math.min(hedef, yer + adim) : Math.max(hedef, yer - adim);
+    mv.currentTime = yer;
+    kare = yer === hedef ? 0 : requestAnimationFrame(ilerle);
+  };
+  const cevir = async () => {
+    await hazir;
+    hedef = hedef === 0 ? mv.duration - .001 : 0;      // the very end would wrap round to the start
+    if (reduce.matches){ yer = hedef; mv.currentTime = yer; return; }
+    if (!kare){ son = performance.now(); kare = requestAnimationFrame(ilerle); }
+  };
+  // a finger is wider than the nut on a phone: the points just around the touch count too
+  const somunda = (x, y, pay) => [[0, 0], [pay, 0], [-pay, 0], [0, pay], [0, -pay]].slice(0, pay ? 5 : 1)
+    .some(([dx, dy]) => { const m = mv.materialFromPoint(x + dx, y + dy); return !!m && m.name === 'somun'; });
+  mv.addEventListener('pointerdown', e => { bas = e.isPrimary ? { x:e.clientX, y:e.clientY, t:e.timeStamp } : null; });
+  mv.addEventListener('pointerup', e => {
+    const b = bas; bas = null;
+    if (!b || e.button || Math.hypot(e.clientX - b.x, e.clientY - b.y) > 8 || e.timeStamp - b.t > 500) return;
+    if (somunda(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 14)) cevir();
+  });
+  mv.addEventListener('pointercancel', () => { bas = null; });   // the finger went on to scroll the page
+  mv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons && !kare) mv.style.cursor = somunda(e.clientX, e.clientY, 0) ? 'pointer' : ''; });
+  mv.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); cevir(); } });
+}
+// The bolt of Vaka 01, our own model, seen as in its drawing: head on the left, nut on the right.
+const CIVATA = { model:ROOT + 'assets/model/civata.glb', orbit:'-28deg 62deg 80%' };
+// A case's drawing (.cb-art: its page, the home page's case band) gives way to the model once it is ready; until then, and whenever the viewer or the
+// file does not come, the drawing stays. It turns but does not zoom, so the wheel keeps scrolling the page (the
+// technical sheet's model zooms). Starts when the figure comes near the screen, not at all with data saver on.
+function model3dSahne(fig, o){
+  const src = modelAdresi(o && o.model), svg = fig && fig.querySelector('svg');
+  if (!src || !svg || (navigator.connection || {}).saveData) return;
+  const kur = () => modelViewerYukle().then(() => {
+    const yer = el('div', { class:'cb-model' }), mv = document.createElement('model-viewer');
+    const set = { src, alt:o.alt || T('ud.model.alt'), loading:'eager', 'camera-controls':'', 'disable-zoom':'', 'disable-pan':'', 'touch-action':'pan-y', 'shadow-intensity':'0.6',
+      'interaction-prompt':'none', 'camera-orbit':o.orbit || 'auto auto auto', 'min-camera-orbit':'auto auto 40%' };
+    if (o.hedef) set['camera-target'] = o.hedef;
+    for (const k in set) mv.setAttribute(k, set[k]);
+    mv.addEventListener('error', () => yer.remove());
+    mv.addEventListener('load', () => {
+      svg.remove(); yer.classList.add('hazir'); fig.classList.add('model3d'); fig.removeAttribute('aria-hidden');
+      const ipucu = el('span', { class:'model-ipucu', text:T('ud.model.cevir') });
+      fig.append(ipucu); somunDokun(mv, ipucu);
+    }, { once:true });
+    yer.append(mv); svg.before(yer);
+  }).catch(() => {});
+  if (!('IntersectionObserver' in window)) return void kur();
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); kur(); } }, { rootMargin:'300px' });
+  io.observe(fig);
 }
 
 // =========================================================== error log
@@ -252,8 +317,11 @@ function model3d(fig, o){
 // One random id per browser, kept in a cookie and in local storage (either one restores the other). It goes
 // along with "alırdım", a new idea and a visit from a tracked link, so the database counts one browser once per idea
 // and knows the browser an idea was written on (supabase/17-oy.sql, 22-kaynak.sql). It says nothing about the
-// person and is never shown to anyone.
-function cihazId(){
+// person and is never shown to anyone. It is made only when one of those needs it: an idea or an "alırdım" (is =
+// true, kept even when measuring is refused, because it is what stops a second vote) or measuring, once allowed.
+const CIHAZ_IS = 'ud-cihaz-is';
+function cihazId(is){
+  if (is) try { localStorage.setItem(CIHAZ_IS, '1'); } catch(e){}
   let v = '';
   try { v = (document.cookie.match(/(?:^|; )ud_cihaz=([a-z0-9]{16,40})/) || [])[1] || localStorage.getItem('ud-cihaz') || ''; } catch(e){}
   if (!/^[a-z0-9]{16,40}$/.test(v)){
@@ -261,10 +329,45 @@ function cihazId(){
     v = Array.from(a, x => (x % 36).toString(36)).join('') + Date.now().toString(36);
   }
   try { localStorage.setItem('ud-cihaz', v); } catch(e){}
-  try { document.cookie = 'ud_cihaz=' + v + '; Max-Age=63072000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch(e){}
+  try { document.cookie = 'ud_cihaz=' + v + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch(e){}
   return v;
 }
 window.UD_CIHAZ = cihazId;
+
+// =========================================================== consent to measuring
+// Nothing is measured (pages, presses, tracked links) until the visitor says yes; "no" is as easy as "yes", and the
+// footer's "Ölçüm tercihi" opens the question again. The answer stays in this browser (ud-izin: evet | hayir).
+// What happened on this page before the answer waits in izinBekleyen and is sent only after a yes.
+const IZIN = 'ud-izin', izinBekleyen = [];
+const izinNe = () => { try { const v = localStorage.getItem(IZIN); return v === 'evet' || v === 'hayir' ? v : ''; } catch(e){ return 'hayir'; } };
+const izinle = fn => { const v = izinNe(); if (v === 'evet') fn(); else if (!v) izinBekleyen.push(fn); };
+const ROBOT = /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
+const YONETIM = html.dataset.page === 'yonetim' || /^\/yonetim(\/|$)/.test(location.pathname);
+function izinYaz(v){
+  try { localStorage.setItem(IZIN, v); } catch(e){}
+  const bekleyen = izinBekleyen.splice(0);
+  if (v === 'evet') return bekleyen.forEach(fn => fn());
+  // refused or taken back: the browser's id goes too, unless an idea or an "alırdım" needs it
+  try {
+    localStorage.removeItem('ud-olcum'); localStorage.removeItem('ud-kaynak-ziyaret');
+    if (localStorage.getItem(CIHAZ_IS)) return;
+    localStorage.removeItem('ud-cihaz');
+  } catch(e){}
+  document.cookie = 'ud_cihaz=; Max-Age=0; Path=/; SameSite=Lax';
+}
+let izinKutu = null;
+function izinSor(yeniden){
+  if (izinKutu || YONETIM || (!yeniden && (ROBOT || izinNe()))) return;
+  const simdi = izinNe();
+  const dugme = (v, t) => el('button', { type:'button', class:'btn alt sm', 'data-izin':v, text:t, onclick(){ izinYaz(v); izinKutu.remove(); izinKutu = null; } });
+  izinKutu = el('section', { class:'ud-izin', 'aria-label':T('ud.izin.baslik'), 'data-olcum-yok':'' }, [
+    el('p', { html:'<b>' + T('ud.izin.baslik') + '</b> ' + T('ud.izin.metin') + (simdi ? ' <i>' + T('ud.izin.' + simdi) + '</i>' : '') }),
+    el('div', {}, [dugme('hayir', T('ud.izin.ret')), dugme('evet', T('ud.izin.kabul'))])]);
+  document.body.append(izinKutu);
+  if (yeniden) $('button', izinKutu).focus();
+}
+document.addEventListener('DOMContentLoaded', () => izinSor());
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-izin-ac]')) izinSor(true); });
 
 // =========================================================== the printed poster, once, for who came from it
 // Someone who scans the brochure's QR first sees the brochure itself, closable (Kapat, Esc, a tap outside). Only
@@ -313,7 +416,8 @@ function afisGoster(k){
   k = k.toLowerCase();
   if (!/^[a-z0-9-]{1,30}$/.test(k)) return;
   afisGoster(k);
-  if (/bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent)) return;
+  if (ROBOT) return;
+  izinle(() => {
   const A = window.UD_AYAR || {};
   if (!A.supabaseUrl){
     try {
@@ -327,6 +431,7 @@ function afisGoster(k){
   fetch(A.supabaseUrl + '/rest/v1/rpc/log_source_visit', { method:'POST', keepalive:true,
     headers:{ apikey:A.supabaseAnon, Authorization:'Bearer ' + A.supabaseAnon, 'Content-Type':'application/json' },
     body:JSON.stringify({ p_source:k, p_device:cihazId() }) }).catch(() => {});
+  });
 })();
 
 // =========================================================== spam protection
@@ -374,14 +479,14 @@ function captcha(){
 // Our own analytics (supabase/26-olcum.sql), each with the browser's random id: every public page once per load (its
 // path, the other site it came from), every link or button pressed (and the part of the page it was in), and the
 // site's moments through olcu() (idea sent, "alırdım", share, e-mail notice…). The admin reads it in /yonetim/analiz/.
-// Admin pages and robots are not counted. Without a database, and on localhost (so trying the site never counts as a
+// Admin pages and robots are not counted, nor is anyone who has not allowed it ("consent to measuring"). Without a database, and on localhost (so trying the site never counts as a
 // visit), it stays in this browser (ud-olcum, the newest 3000), where the local admin reads it.
 const OLCUM = (function(){
   const A = window.UD_AYAR || {};
-  if (document.documentElement.dataset.page === 'yonetim' || /^\/yonetim(\/|$)/.test(location.pathname)) return null;
-  if (/bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent)) return null;
+  if (YONETIM || ROBOT) return null;
   const yerel = !A.supabaseUrl || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   return function(fn, govde, satir){
+    if (izinNe() !== 'evet') return;
     if (yerel){
       try {
         const l = JSON.parse(localStorage.getItem('ud-olcum') || '[]');
@@ -409,7 +514,7 @@ function olcumYolu(){
   const yol = olcumYolu();
   let ref = '';
   try { const r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.hostname.replace(/^www\./, ''); } catch(e){}
-  OLCUM('log_page_view', { p_path:yol, p_ref:ref }, { kind:'page', path:yol, name:'', detail:ref });
+  izinle(() => OLCUM('log_page_view', { p_path:yol, p_ref:ref }, { kind:'page', path:yol, name:'', detail:ref }));
 })();
 // a press: the part of the page is the nearest element with an id (form, case, r1…), or the menu, the footer, a
 // window; what was pressed is a link's page or site, a button's text key, its label, or its first words
@@ -471,5 +576,5 @@ function sortIdeas(list, by){
 const pct = v => LANG === 'en' ? v + '%' : '%' + v;
 const tl = n => LANG === 'en' ? '₺' + Math.round(n).toLocaleString(LOCALE) : Math.round(n).toLocaleString(LOCALE) + ' ₺';
 
-window.UD_IC = { alanUyar, modelEtiketleri, captcha, gorselAdresi, modelAdresi, model3d, vakaSuresi, vakaOf, katOf, html, ROOT, reduce, METIN, LANG, LOCALE, T, applyText, $, $$, el, ICON, TERMS, CATS, CASES, V01, caseOf, openCases, inCase, catName, CRIT, EXAMPLES, DAY, fmtDate, fmtDay, daysLeft, homeHref, STIL, withStil, toast, yazmaHatasi, uyariEl, veriUyari, sbClient, olcu, esc, etiket, sortIdeas, pct, tl };
+window.UD_IC = { alanUyar, modelEtiketleri, captcha, gorselAdresi, modelAdresi, model3d, model3dSahne, CIVATA, vakaSuresi, vakaOf, katOf, html, ROOT, reduce, METIN, LANG, LOCALE, T, applyText, $, $$, el, ICON, TERMS, CATS, CASES, V01, caseOf, openCases, inCase, catName, CRIT, EXAMPLES, DAY, fmtDate, fmtDay, daysLeft, homeHref, STIL, withStil, toast, yazmaHatasi, uyariEl, veriUyari, sbClient, olcu, esc, etiket, sortIdeas, pct, tl };
 })();

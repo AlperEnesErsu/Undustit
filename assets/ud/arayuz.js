@@ -3,10 +3,12 @@
    Each file shares its top-level names on window.UD_IC and takes what it needs from there. */
 (function(){
 'use strict';
-const { $, $$, alanUyar, CATS, applyText, CRIT, DAY, EXAMPLES, ICON, LANG, LOCALE, ROOT, STIL, Store, T, TERMS, V01, catName, el, esc, etiket, fmtDate, katOf, vakaOf, fmtDay, homeHref, html, inCase, olcu, openCases, reduce, sortIdeas, tl, withStil, yazmaHatasi } = window.UD_IC;
+const { $, $$, alanUyar, CATS, CIVATA, model3dSahne, applyText, CRIT, DAY, EXAMPLES, ICON, LANG, LOCALE, ROOT, STIL, Store, T, TERMS, V01, catName, el, esc, etiket, fmtDate, katOf, vakaOf, fmtDay, homeHref, html, inCase, olcu, openCases, reduce, sortIdeas, tl, withStil, yazmaHatasi } = window.UD_IC;
 // =========================================================== nav + footer
 // The legal pages (kvkk/, kosullar/) stay unlinked drafts until ayar.js sets yasal: true.
 const YASAL = !!(window.UD_AYAR || {}).yasal;
+// Forms tell what the information is for and link to the notice; they ask for no "I agree": answering someone who
+// wrote to us does not rest on consent (KVKK 5/2), and the notice must not be mixed with one.
 const kvkkLink = () => YASAL ? ` <a class="link" href="${ROOT}kvkk/" target="_blank" rel="noopener">${T('ud.kvkk.oku')}</a>` : '';
 // TR / EN switch in the bar: a link to the same page in the other language (keeps style and edit mode)
 function langSwitch(extra=''){
@@ -33,7 +35,7 @@ function mountChrome(){
   if (foot){
     foot.className = 'foot';
     foot.innerHTML = `<div class="wrap foot-sig" aria-hidden="true">Undust<i>it</i></div><div class="wrap"><span>${T('ud.alt.prototip', { yil:new Date().getFullYear() })} <span class="mode-badge" id="mode-badge" hidden><i></i>${T('ud.alt.baglaniyor')}</span></span>
-      <nav aria-label="${T('ud.alt.menu')}"><a href="${ROOT}fikir/">${T('ud.menu.yaz')}</a>${links.map(([k,l,h]) => `<a href="${ROOT+h}">${l}</a>`).join('')}<a href="${ROOT}iletisim/">${T('ud.menu.iletisim')}</a>${YASAL ? `<a href="${ROOT}kvkk/">${T('ud.menu.kvkk')}</a><a href="${ROOT}kosullar/">${T('ud.menu.kosullar')}</a>` : ''}</nav></div>
+      <nav aria-label="${T('ud.alt.menu')}"><a href="${ROOT}fikir/">${T('ud.menu.yaz')}</a>${links.map(([k,l,h]) => `<a href="${ROOT+h}">${l}</a>`).join('')}<a href="${ROOT}iletisim/">${T('ud.menu.iletisim')}</a>${YASAL ? `<a href="${ROOT}kvkk/">${T('ud.menu.kvkk')}</a><a href="${ROOT}kosullar/">${T('ud.menu.kosullar')}</a>` : ''}<button type="button" data-izin-ac data-olcum-yok>${T('ud.izin.tercih')}</button></nav></div>
       ${showStilBar ? `<div class="wrap stil-bar"><span>${T('ud.alt.stil')}</span>${Object.entries(STIL.list).map(([k,l]) => `<a data-stil-link href="${STIL.withStil(location.pathname, k)}"${k === STIL.current ? ' aria-current="true"' : ''}>${T('ud.stil.' + k)}</a>`).join('')}<a href="${ROOT}stiller/">${T('ud.alt.hepsi')}</a></div>` : ''}`;
   }
 }
@@ -151,24 +153,65 @@ function shareIdea(f, yer){
 // Optional and one field: the address is remembered on this browser so the next one is a single tap.
 const mailGet = () => { try { return localStorage.getItem('ud-eposta') || ''; } catch(e){ return ''; } };
 const mailSet = v => { try { localStorage.setItem('ud-eposta', v); } catch(e){} };
-function haberForm(key, tur){
+function haberForm(key, tur, bitti){
   const f = el('form', { class:'haber', novalidate:true, 'aria-label':T('ud.haber.' + tur) });
   const p = el('p', { text:T('ud.haber.' + tur) });
   const inp = el('input', { type:'email', autocomplete:'email', maxlength:'160', placeholder:T('ud.haber.ipucu'), 'aria-label':T('ud.haber.eposta'), value:mailGet() });
   const ok = el('button', { type:'submit', class:'btn alt sm', text:T('ud.haber.gonder') });
   const durum = el('small', { class:'haber-d', role:'status' });
   f.append(p, el('div', { class:'haber-r' }, [inp, ok]), durum);
+  if (YASAL) f.append(el('p', { class:'bilgi', html:kvkkLink() }));
   f.onsubmit = e => {
     e.preventDefault();
     const v = inp.value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ inp.setAttribute('aria-invalid', 'true'); durum.textContent = T('ud.haber.hata.eposta'); inp.focus(); return; }
     ok.disabled = true; inp.removeAttribute('aria-invalid');
-    Store.haberVer(v, key, tur).then(() => {
-      mailSet(v); olcu('Haber ver', { tur });
-      f.replaceChildren(el('p', { class:'haber-tamam', text:T('ud.haber.tamam', { eposta:v }) }));
+    haberVeBagla(v, key, tur).then(s => {
+      f.replaceChildren(el('p', { class:'haber-tamam', html:haberSonucu(s, v) }));
+      if (bitti) bitti(s);
     }).catch(() => { ok.disabled = false; durum.textContent = T('ud.haber.hata.genel'); });
   };
   return f;
+}
+// The address asked for one piece of news also keeps the account: an anonymous visitor who leaves it gets a
+// confirmation link that turns their anonymous user into a permanent one (same id, so every "alırdım" stays theirs).
+// The news request is written first and never waits on the link. Returns 'bagli' (link sent), 'var' (that address
+// already has an account elsewhere) or 'haber' (only the news request: preview mode, signed in, or a link pending).
+async function haberVeBagla(v, key, tur){
+  await Store.haberVer(v, key, tur);
+  mailSet(v); olcu('Haber ver', { tur });
+  const h = await Store.hesap().catch(() => null);
+  if (!h || !h.anonim || h.bekleyen) return 'haber';
+  try { await Store.epostaBagla(v, new URL(ROOT + 'benim/', location.href).href); olcu('Hesap bağla', { yer:'haber' }); return 'bagli'; }
+  catch(err){ return err && (err.code === 'email_exists' || err.code === 'user_already_exists') ? 'var' : 'haber'; }
+}
+const haberSonucu = (s, v) => s === 'bagli' ? T('ud.haber.bagli', { eposta:esc(v) })
+  : s === 'var' ? T('ud.haber.var', { eposta:esc(v) }) + ` <a class="link" href="${ROOT}giris/?mod=giris">${T('giris.giris.dugme')}</a>`
+  : T('ud.haber.tamam', { eposta:esc(v) });
+
+// After an "alırdım" on a card: one small panel at the bottom asks for the address (the idea's own dialog has the
+// form inline). Asked once per browser session; "not now" closes it. It lives outside the list, so the list
+// repainting does not take it away.
+const SOR_GEC = 'ud-sor-gec';
+let sorPanel = null;
+function alirdimSor(key){
+  try { if (sessionStorage.getItem(SOR_GEC) === '1') return; } catch(e){}
+  if (sorPanel || (dlg && dlg.open)) return;
+  Store.hesap().then(h => {
+    if (h && (!h.anonim || h.bekleyen)) return;   // signed in, or the link is already on its way
+    sorPanel = el('section', { class:'ud-sor', role:'dialog', 'aria-label':T('ud.sor.baslik') });
+    const kapat = () => { try { sessionStorage.setItem(SOR_GEC, '1'); } catch(e){} sorPanel.remove(); sorPanel = null; };
+    const x = el('button', { type:'button', class:'x', 'aria-label':T('ud.sor.gec'), html:ICON.x, onclick:kapat });
+    const gec = el('button', { type:'button', class:'link sor-gec', text:T('ud.sor.gec'), onclick:kapat });
+    // answered: the result stays a moment to be read, then the panel goes (a sign-in link keeps it open)
+    const f = haberForm(key, 'alirdim', s => { gec.remove(); try { sessionStorage.setItem(SOR_GEC, '1'); } catch(e){} if (s !== 'var') setTimeout(() => sorPanel && sorPanel.contains(f) && kapat(), 6000); });
+    f.prepend(el('b', { text:T('ud.sor.baslik') }));
+    $('p', f).textContent = T('ud.sor.metin');
+    sorPanel.append(x, f, gec);
+    document.body.append(sorPanel);
+    requestAnimationFrame(() => sorPanel && sorPanel.classList.add('in'));
+    olcu('Haber sor', { yer:'kart' });
+  }).catch(() => {});
 }
 
 // =========================================================== idea form
@@ -189,7 +232,7 @@ function kayitAdimi(host){
     const kart = el('section', { class:'kayit', 'aria-label':T('fikir.kayit.baslik') });
     kart.innerHTML = `<h2>${T('fikir.kayit.baslik')}</h2><p>${T('fikir.kayit.metin')}</p>
       <div class="kayit-google" hidden><button type="button" class="btn google">${ICON.google}<span>${T('benim.js.google')}</span></button></div>
-      <form novalidate><input type="email" name="e" autocomplete="email" maxlength="160" placeholder="${T('fikir.kayit.ipucu')}" aria-label="${T('fikir.kayit.ipucu')}"><button type="submit" class="btn sig sm">${T('fikir.kayit.gonder')}</button></form>
+      <form novalidate><input type="email" name="e" autocomplete="email" maxlength="160" placeholder="${T('fikir.kayit.ipucu')}" aria-label="${T('fikir.kayit.ipucu')}"><button type="submit" class="btn sig sm">${T('fikir.kayit.gonder')}</button></form>${YASAL ? `<p class="bilgi">${kvkkLink()}</p>` : ''}
       <p class="durum" role="status" aria-live="polite"></p>
       <button type="button" class="link kayit-gec">${T('fikir.kayit.gec')}</button>`;
     host.append(kart);
@@ -359,6 +402,9 @@ function mountCase(host, opts={}){
       <div class="cb-acts"><a class="btn sig" href="${ROOT}fikir/?vaka=${encodeURIComponent(c.id)}" data-case>${T('ud.vaka.yaz')} ${ICON.arrow}</a><a class="btn alt" href="${ROOT + c.href}">${T('ud.vaka.gor')}</a><a class="link" href="${ROOT}nasil/#vakani-ac">${T('ud.vaka.ac')}</a></div>
     </div>
     <figure class="cb-art" aria-hidden="true"><svg viewBox="0 0 260 150">${v01 ? BOLT : PALLET}</svg>${c.adet ? `<figcaption>× ${c.adet.toLocaleString(LOCALE)}</figcaption>` : ''}</figure>`;
+    // the drawing turns into the 3D model: one uploaded for the case, else our own bolt for Vaka 01
+    if (c.model3d) model3dSahne($('.cb-art', host), { model:c.model3d, alt:c.name });
+    else if (v01) model3dSahne($('.cb-art', host), { ...CIVATA, orbit:'-24deg 67deg 66%', hedef:'-0.003m 0.006m 0m' });   // closer than on the case page, and centred
     const a = $('[data-case]', host);
     if (opts.form) a.addEventListener('click', e => { e.preventDefault(); opts.form.useCase(c.id); });
     Store.sub(() => { $('.cb-n', host).textContent = String(Store.ideas().filter(i => inCase(i, c)).length); });
@@ -383,7 +429,7 @@ function mountNumune(host, vakaId){
       `<div class="iki">${alan('ad', T('numune.ad'), 'text', true, 80, '', 'name')}${alan('eposta', T('numune.eposta'), 'email', true, 160, '', 'email')}</div>` +
       `<div class="iki">${alan('telefon', T('numune.telefon'), 'tel', false, 40, '', 'tel')}${alan('sehir', T('numune.sehir'), 'text', false, 60, '', 'address-level1')}</div>` +
       `<div class="iki">${alan('adet', T('numune.adet'), 'text', false, 60, T('numune.adet.ipucu'))}${alan('notlar', T('numune.not'), 'text', false, 500, T('numune.not.ipucu'))}</div>` +
-      `<label class="onay"><input type="checkbox" name="onay" required><span>${T('numune.onay')}${kvkkLink()}</span></label>` +
+      `<p class="bilgi">${T('numune.bilgi')}${kvkkLink()}</p>` +
       `<div><button type="submit" class="btn sig">${T('numune.gonder')} ${ICON.arrow}</button></div><p class="durum" role="status" aria-live="polite"></p>` });
     kart.replaceChildren(f);
     f.eposta.value = mailGet();
@@ -395,7 +441,6 @@ function mountNumune(host, vakaId){
       say('');
       if (v('ad').length < 2) return alanUyar(f.ad, T('numune.hata.ad'));
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('eposta'))) return alanUyar(f.eposta, T('vakalar.js.b.hata.eposta'));
-      if (!f.onay.checked) return alanUyar(f.onay, T('vakalar.js.b.hata.onay'));
       const gonder = $('[type=submit]', f); gonder.disabled = true; say(T('numune.gidiyor'));
       const amac = f.amac.value, eposta = v('eposta');
       Store.kaydet('numune_talepleri', { vaka_id:vakaId, amac, tur:f.tur.value, ad:v('ad'), eposta, telefon:v('telefon'), sehir:v('sehir'), adet:v('adet'), notlar:v('notlar') }).then(() => {
@@ -491,13 +536,14 @@ function buyCtl(i){
       if (!(n > 0) || n > TERMS.maxPrice){ inp.focus(); inp.setAttribute('aria-invalid','true'); inp.placeholder = T('ud.al.fiyatyaz'); return; }
       justBought = i.key;
       olcu('Alırdım', { yol:'yazarak' });
-      Store.setBuy(i.key, n).catch(yazmaHatasi);
+      const ilk = !i.mine;
+      Store.setBuy(i.key, n).then(() => { if (ilk) alirdimSor(i.key); }, yazmaHatasi);
     };
     f.append(inp, ok, no);
     // one tap: three prices around what others already said (or typical ones), typing stays possible
     const q = el('div', { class:'buy-q', role:'group', 'aria-label':T('ud.al.hizli') });
     quickPrices(i).forEach(n => q.append(el('button', { type:'button', class:'chip', text:tl(n), 'aria-pressed': String(n === i.myPrice),
-      onclick(){ justBought = i.key; olcu('Alırdım', { yol:'hazır fiyat' }); Store.setBuy(i.key, n).catch(yazmaHatasi); } })));
+      onclick(){ justBought = i.key; olcu('Alırdım', { yol:'hazır fiyat' }); const ilk = !i.mine; Store.setBuy(i.key, n).then(() => { if (ilk) alirdimSor(i.key); }, yazmaHatasi); } })));
     box.append(q, f);
     // a price button gets the focus, so a phone does not open its keyboard unasked
     q.firstChild.focus();

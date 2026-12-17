@@ -30,6 +30,7 @@
 .g-ya::before,.g-ya::after{content:"";flex:1;border-top:1px solid var(--line)}
 .g-kart .btn{justify-content:center}
 .g-alt{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.g-firma{margin:0;padding-top:14px;border-top:1px dashed var(--line-2);font-size:14px;color:var(--muted)}
 .durum{min-height:1.3em;font-size:14px;margin:0}
 .durum.bad{color:var(--err)}
 .durum.ok{color:var(--ok)}
@@ -121,9 +122,10 @@ function formCiz(){
       <label>${kayit ? T('giris.eposta') : T('giris.kimlik')}<input type="${kayit ? 'email' : 'text'}" name="e" autocomplete="${kayit ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" maxlength="160" required></label>
       <label>${T('giris.sifre')}<input type="password" name="s" autocomplete="${kayit ? 'new-password' : 'current-password'}" minlength="${kayit ? 8 : 1}" required>${kayit ? `<small>${T('giris.sifre.not')}</small>` : ''}</label>
       <button type="submit" class="btn sig">${kayit ? T('giris.kayit.dugme') : T('giris.giris.dugme')}</button>
+      ${kayit && UD.kvkkLink() ? `<p class="bilgi">${UD.kvkkLink()}</p>` : ''}
       <p class="durum" role="status" aria-live="polite">${yerel ? T('giris.yerel') : ''}</p>
     </form>
-    ${kayit ? '' : `<div class="g-alt"><button type="button" class="link" id="baglanti">${T('giris.baglanti')}</button><button type="button" class="link" id="unuttum">${T('giris.unuttum')}</button></div>`}`;
+    ${kayit ? `<p class="g-firma">${T('giris.firma')} <a class="link" href="${ROOT}nasil/#vakani-ac">${T('firma.vakaniac')}</a></p>` : `<div class="g-alt"><button type="button" class="link" id="baglanti">${T('giris.baglanti')}</button><button type="button" class="link" id="unuttum">${T('giris.unuttum')}</button></div>`}`;
   kart.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { mod = b.dataset.mod; formCiz(); });
   const f = kart.querySelector('form');
   try { f.e.value = localStorage.getItem('ud-eposta') || ''; } catch(e){}

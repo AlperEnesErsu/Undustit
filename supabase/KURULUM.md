@@ -263,7 +263,7 @@ SQL Editor'da `17-oy.sql` dosyasını çalıştırın (yeniden çalıştırılab
   "alırdım" ile birlikte gönderir. Çıkış yapıp yeni ziyaretçi olarak dönmek ikinci bir "alırdım" eklemez; fikrin
   yazıldığı tarayıcı başka bir kimlikle o fikre "alırdım" diyemez.
 - Gizli pencere ya da ikinci bir tarayıcı yeni bir cihaz sayılır; bunu yalnız doğrulanmış hesap zorunluluğu kapatır.
-- Çerez kişiyi tanıtmaz (rastgele bir dizgi), iki yıl durur; KVKK ve çerez metninde "kötüye kullanımı önleme" amacıyla
+- Çerez kişiyi tanıtmaz (rastgele bir dizgi), bir yıl durur; KVKK ve çerez metninde "kötüye kullanımı önleme" amacıyla
   anılmalıdır.
 
 ## 23. Firma giriş bilgileri (kabul e-postası)
@@ -372,6 +372,34 @@ vaka taslaktan "Açık"a geçince firmalarına paylaşılacak bağlantı; kazana
 e-posta varsa) ve firmalara. Kâğıttan gelen ya da anonim fikir sahibine e-posta gitmez; yönetici kâğıttaki
 iletişimden ulaşır. Ret e-postasında bir iletişim adresi görünsün isterseniz fonksiyon gizlilerine
 `ILETISIM_EPOSTA` ekleyin. Resend alan adı doğrulanana kadar gönderim sessizce başarısız olur; hiçbir işlemi durdurmaz.
+
+## 29. E-posta tercihleri ve yorum bildirimi
+
+`27-eposta-tercih.sql` dosyasını çalıştırın ve `bildirim` fonksiyonunu yeniden yükleyin:
+
+```bash
+supabase functions deploy bildirim --no-verify-jwt --project-ref azjdweynukmwxywdfewb
+```
+
+Bir fikre başkası yorum yazınca fikir sahibine e-posta gider (aynı fikir için en çok altı saatte bir; kendi yorumu,
+gizli fikir, anonim hesap ve kâğıttan fikir hariç). "Benim" sayfasında üç tercih var: yorum, kazanan, yayın ve
+duyuru (sonuncusu kapalı başlar). Tercihe bağlı her e-postanın altında ve `List-Unsubscribe` başlığında
+`/abonelik/?t=…&tur=…` bağlantısı bulunur; sayfa açılınca değil, düğmeye basınca abonelik biter. Firma ve yönetici
+e-postaları tercih sormaz. Resend alan adı doğrulanana kadar hiçbiri gitmez.
+
+## 30. Kişisel veriler (KVKK)
+
+`28-kvkk.sql` dosyasını **yeni site yayına çıktıktan hemen sonra** çalıştırın. Eski site de bu dosyayla çalışır; yalnız
+firma panelindeki fiyat dağılımı, yeni `assets/veri.js` yayında olana kadar boş görünür.
+
+- Fiyat ve puan satırlarını yalnız sahibi ve yönetici okur; herkes toplamları görür.
+- "Benim" sayfasındaki **Hesabımı sil** `delete_my_account()` çağırır. Yönetici ve kazanan fikrin sahibi buradan silinmez.
+  Yüklenmiş ürün fotoğrafları Storage'da kalır; istenirse panelden elle silinir.
+- `purge_old_data()` süresi dolan kayıtları her gece 03.20'de (UTC) siler (`pg_cron`, iş adı `undustit-saklama`). Süreler
+  `kvkk/index.html` 6. bölümle aynı olmalı. **İlk çalışmasında süresi geçmiş kayıtlar geri getirilemez biçimde silinir.**
+- "Leaked password protection" yalnız Pro planda açılabiliyor; Pro'ya geçince Auth ayarlarından açılmalı.
+
+Sorumlu, sözleşme ve ihlal adımları: `docs/kvkk.md`.
 
 ## Sorun giderme
 

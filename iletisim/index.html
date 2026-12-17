@@ -40,8 +40,6 @@
 .ilet-f .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .ilet-f select{width:100%;min-height:44px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--bg);padding:0 12px;font-size:15px}
 .ilet-f select:focus{outline:none;border-color:var(--accent)}
-.ilet-f .onay{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink-2)}
-.ilet-f .onay input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
 .ilet-f .durum{font-size:14px;min-height:1.4em}
 .ilet-f .durum.bad{color:var(--err)}
 .ilet-tamam{display:grid;gap:6px;padding:18px;border:1px solid var(--ok);border-radius:var(--r-md);background:var(--ok-soft)}
@@ -89,7 +87,7 @@ const f = el('form', { class:'ilet-f', novalidate:true, 'aria-labelledby':'f-h',
    <label class="if-field"><span>${T('iletisim.js.eposta')}</span><input name="eposta" type="email" maxlength="160" autocomplete="email" required></label></div>
    <label class="if-field"><span>${T('iletisim.js.konu')}</span><select name="konu">${KONU.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
    <label class="if-field"><span>${T('iletisim.js.mesaj')}</span><textarea name="mesaj" maxlength="2000" required placeholder="${T('iletisim.js.mesaj.ipucu')}"></textarea></label>
-   <label class="onay"><input type="checkbox" name="onay" required><span>${T('iletisim.js.onay')}${UD.kvkkLink()}</span></label>
+   <p class="bilgi">${T('iletisim.js.bilgi')}${UD.kvkkLink()}</p>
    <div><button type="submit" class="btn sig">${T('iletisim.js.gonder')} ${ICON.arrow}</button></div>
    <p class="durum" role="status" aria-live="polite"></p>` });
 kutu.append(f);
@@ -100,7 +98,6 @@ f.onsubmit = e => {
   const fail = (t, n) => { say(''); UD.alanUyar(f[n], t); };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('eposta'))) return fail(T('iletisim.js.hata.eposta'), 'eposta');
   if (v('mesaj').length < 10) return fail(T('iletisim.js.hata.mesaj'), 'mesaj');
-  if (!f.onay.checked) return fail(T('iletisim.js.hata.onay'), 'onay');
   const b = f.querySelector('[type=submit]'); b.disabled = true; say(T('iletisim.js.gidiyor'));
   UD.Store.kaydet('iletisim_mesajlari', { ad:v('ad'), eposta:v('eposta'), konu:v('konu'), mesaj:v('mesaj') })
     .then(() => {

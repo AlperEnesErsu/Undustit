@@ -37,14 +37,12 @@ test('kötü niyetli metin her yerde metin olarak kalır', async ({ page }) => {
   await page.fill('.ilet-f [name=ad]', KOTU.ad.slice(0, 30));
   await page.fill('.ilet-f [name=eposta]', 'kotu@example.test');
   await page.fill('.ilet-f [name=mesaj]', KOTU.firma);
-  await page.check('.ilet-f [name=onay]');
   await page.locator('.ilet-f [type=submit]').click();
   await page.goto('/nasil/');
   await page.locator('#basvuru button').click();
   await page.fill('form.basvuru [name=firma]', KOTU.firma);
   await page.fill('form.basvuru [name=stok]', KOTU.yorum);
   await page.fill('form.basvuru [name=eposta]', 'kotu@example.test');
-  await page.check('form.basvuru [name=onay]');
   await page.locator('form.basvuru [type=submit]').click();
   await yoneticiGiris(page);
   await expect(page.locator('#basvurular-tbody')).toContainText('onerror');

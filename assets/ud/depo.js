@@ -92,7 +92,7 @@ const Store = (function(){
     return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error(T('ud.gorsel.tur'))), 'image/jpeg', .85));
   }
   // the browser's random id (assets/ud/temel.js, "browser id")
-  const cihazId = window.UD_CIHAZ;
+  const cihazId = () => window.UD_CIHAZ(true);
   // "alırdım" goes through the database's own function only: the table takes no plain insert (supabase/18-talep-kilidi.sql)
   const alirdim = (id, fiyat) => DB.rpc(sb, 'alirdim', { f:id, fiyat, cihaz:cihazId() });
   // nobody votes for, or scores, their own idea: said here at once, enforced by the database as well
@@ -369,6 +369,22 @@ const Store = (function(){
       if (r.error) throw r.error;
     },
     async cikis(){ await start(); await sb.auth.signOut(); },
+    // The account and everything that hangs on it, for good (delete_my_account(), supabase/28-kvkk.sql), then what
+    // this browser kept. In preview mode only this browser holds anything. The language, the look and the answer
+    // about measuring stay: they say nothing about the person.
+    async hesapSil(){
+      await start();
+      if (S.mode === 'supabase'){
+        const r = await DB.rpc(sb, 'hesap_sil');
+        if (r.error) throw r.error;
+        await sb.auth.signOut({ scope:'local' }).catch(() => {});
+      }
+      try {
+        Object.keys(localStorage).filter(k => /^(ud-(store-v1|haber|tercih|eposta|handle|cihaz|cihaz-is|olcum|kaynak-ziyaret|kayit-gec|sifre-sonra)|udv-(iletisim_mesajlari|numune_talepleri|vaka_basvurulari|fikir_bildirimleri))$/.test(k))
+          .forEach(k => localStorage.removeItem(k));
+        document.cookie = 'ud_cihaz=; Max-Age=0; Path=/; SameSite=Lax';
+      } catch(e){}
+    },
     // this person's "haber ver" requests, to see and cancel them
     async haberlerim(){
       if (S.mode === 'supabase'){
@@ -380,6 +396,41 @@ const Store = (function(){
       }
       let d = []; try { d = JSON.parse(localStorage.getItem('ud-haber') || '[]') || []; } catch(e){}
       return d.map((h, ix) => ({ id:String(ix), eposta:h.eposta, tur:h.tur, idea:h.key }));
+    },
+    // ---- e-mail preferences (supabase/27-eposta-tercih.sql): { yorum, sonuc, duyuru }, or null when this person has
+    // no address to write to (anonymous). No row yet means the defaults: comments and results on, news off.
+    // In preview mode they live in this browser (ud-tercih), so the page can be tried.
+    async tercihler(){
+      const VARSAYILAN = { yorum:true, sonuc:true, duyuru:false };
+      if (S.mode !== 'supabase'){
+        try { return Object.assign({}, VARSAYILAN, JSON.parse(localStorage.getItem('ud-tercih') || '{}')); } catch(e){ return VARSAYILAN; }
+      }
+      const h = await this.hesap();
+      if (!h || h.anonim) return null;
+      const r = await DB.from(sb, 'eposta_tercihleri').select('yorum,sonuc,duyuru').eq('uye', S.uid).maybeSingle();
+      if (r.error) throw r.error;
+      return r.data ? { yorum:!!r.data.yorum, sonuc:!!r.data.sonuc, duyuru:!!r.data.duyuru } : VARSAYILAN;
+    },
+    async tercihKaydet(o){
+      const t = { yorum:!!o.yorum, sonuc:!!o.sonuc, duyuru:!!o.duyuru };
+      if (S.mode !== 'supabase'){ localStorage.setItem('ud-tercih', JSON.stringify(t)); return t; }
+      await start();
+      const r = await DB.from(sb, 'eposta_tercihleri').upsert({ uye:S.uid, ...t }, { onConflict:'uye' });
+      if (r.error) throw r.error;
+      return t;
+    },
+    // the link in an e-mail: one kind off ('comments', 'results', 'news'), without signing in. 'tamam' or 'yok'.
+    async abonelikBitir(anahtar, tur){
+      if (S.mode !== 'supabase'){
+        const ad = { comments:'yorum', results:'sonuc', news:'duyuru' }[tur];
+        if (!ad) return 'gecersiz';
+        const t = await this.tercihler(); t[ad] = false; localStorage.setItem('ud-tercih', JSON.stringify(t));
+        return 'tamam';
+      }
+      sb = sb || await sbClient();
+      const r = await DB.rpc(sb, 'abonelik_bitir', { anahtar, tur });
+      if (r.error) throw r.error;
+      return r.data;
     },
     async haberIptal(h){
       if (S.mode === 'supabase'){ await start(); const r = await DB.from(sb, 'haber_istekleri').delete().eq('id', h.id); if (r.error) throw r.error; return; }

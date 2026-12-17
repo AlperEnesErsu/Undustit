@@ -175,11 +175,14 @@ starters.forEach(([l, t]) => host.append(UD.el('button', { type:'button', class:
 } })));
 UD.mountNumune(document.getElementById('numune'), CASE.id);
 UD.mountBoard(document.getElementById('board'), { filter:i => UD.inCase(i, CASE), examples:false, emptyTitle:UD.T('vaka.js.bos'), emptyNote:UD.T('vaka.js.bos.not') });
-// the product photo comes from the case row (yonetim/ adds it); until then the frame stays empty
+// the product photo and 3D model come from the case row (yonetim/ adds them); with neither, the site's own model of
+// the bolt (tools/civata-glb.mjs) fills the frame. The drawing at the top always turns into a model.
 UD.Store.cases().then(cs => {
   const v = cs.find(c => c.id === CASE.id), fig = document.getElementById('foy-gorsel');
   if (v && v.gorsel){ fig.classList.remove('yok'); fig.replaceChildren(UD.el('img', { src:v.gorsel, alt:UD.T('vaka.foy.alt'), loading:'lazy', decoding:'async' })); }
-  if (v && v.model3d) UD.model3d(fig, { model:v.model3d, poster:v.gorsel, alt:UD.T('vaka.foy.alt') });
+  const model = (v && v.model3d) || (v && v.gorsel ? '' : UD.CIVATA.model);
+  if (model) UD.model3d(fig, { model, poster:v && v.gorsel, orbit:model === UD.CIVATA.model ? UD.CIVATA.orbit : '' });
+  UD.model3dSahne(document.querySelector('.case-head .cb-art'), v && v.model3d ? { model:v.model3d } : UD.CIVATA);
 });
 // the idea period (acilis + sure_gun from the case row): days left in the facts; once over, the form gives way to a note
 UD.Store.cases().then(cs => {

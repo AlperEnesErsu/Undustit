@@ -165,7 +165,7 @@ function ciz(o, a){
     '<section class="panel" aria-labelledby="a-z"><header class="panel-bas"><h2 id="a-z">Ziyaretçiler</h2><span class="sayac" id="a-z-sayac"></span></header>' +
       '<div class="panel-ic"><div id="a-ziyaretciler" aria-live="polite"><p class="lead">Yükleniyor…</p></div>' +
       '<p class="not">Her satır bir tarayıcı. “Yolculuk” o tarayıcının sayfalarını, tıkladıklarını, yazdığı fikirleri ve “alırdım”larını sırasıyla gösterir. ' +
-        'Kimlik, ud_cihaz çerezindeki rastgele kimliğin ilk harfleridir; ad, e-posta ya da IP tutulmaz. Kayıtlar 180 gün sonra silinir.</p></div></section>';
+        'Kimlik, ud_cihaz çerezindeki rastgele kimliğin ilk harfleridir; ad, e-posta ya da IP tutulmaz. Yalnız ölçüme izin verenler sayılır. Kayıtlar 180 gün sonra silinir.</p></div></section>';
   ana.querySelector('[data-yenile]').addEventListener('click', yukle);
   ana.querySelector('.y-ust .sekmeler').addEventListener('click', function(e){
     var b = e.target.closest('[data-gun]'); if (!b) return;

@@ -44,7 +44,6 @@ test('iletişim formu doğrular, gönderir, yönetimde görünür', async ({ pag
   await expect(page.locator('.ilet-f .alan-not')).toHaveCount(0);
   await page.selectOption('.ilet-f [name=konu]', 'yatirim');
   await page.fill('.ilet-f [name=mesaj]', 'Projeyi incelemek istiyoruz, görüşelim.');
-  await page.check('.ilet-f [name=onay]');
   await page.locator('.ilet-f [type=submit]').click();
   await expect(page.locator('.ilet-tamam')).toBeVisible();
   await yoneticiGiris(page);
@@ -71,7 +70,6 @@ test('vaka başvurusu yönetimde durumuyla görünür', async ({ page }) => {
   await f.locator('[name=deneme_adedi]').fill('1.000');
   await f.locator('[name=eposta]').fill('satis@example.test');
   await f.locator('[name=gorsel]').setInputFiles(FOTO);
-  await f.locator('[name=onay]').check();
   await f.locator('[type=submit]').click();
   await expect(page.locator('.basvuru-tamam')).toBeVisible();
   await yoneticiGiris(page);
@@ -120,7 +118,7 @@ test('vaka başvurusu yönetimde durumuyla görünür', async ({ page }) => {
 test('yönetici vaka görseli yükler, teknik föyde görünür', async ({ page }) => {
   await hazirla(page);
   await page.goto('/vaka-01/');
-  await expect(page.locator('#foy-gorsel')).toHaveClass(/yok/);
+  await expect(page.locator('#foy-gorsel model-viewer')).toHaveCount(1);   // no photo yet: the site's own model of the bolt
   await yoneticiGiris(page);
   await page.goto('/yonetim/vaka/?id=vaka-01');
   await page.locator('#f-gorsel').setInputFiles(FOTO);
@@ -265,7 +263,6 @@ test('ürün talebi: vaka sayfasından gönderilir, yönetimde durumuyla görün
   await f.locator('[name=ad]').fill('Deneme Kişi');
   await f.locator('[name=eposta]').fill('alici@example.test');
   await f.locator('[name=adet]').fill('20 adet');
-  await f.locator('[name=onay]').check();
   await f.locator('[type=submit]').click();
   await expect(page.locator('.numune-tamam')).toContainText('alici@example.test');
   await yoneticiGiris(page);

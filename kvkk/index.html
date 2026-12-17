@@ -38,7 +38,7 @@
     <p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, Undustit'i kullanırken hangi kişisel verilerin, hangi amaçla ve nasıl işlendiğini anlatır.</p>
 
     <h2>1. Veri sorumlusu</h2>
-    <p><span class="doldur">[VERİ SORUMLUSU UNVANI / ADI SOYADI]</span>, <span class="doldur">[ADRES]</span>, <span class="doldur">[MERSİS / VERGİ NO]</span>. İletişim: <span class="doldur">[E-POSTA]</span>.</p>
+    <p><span class="doldur">[VERİ SORUMLUSU UNVANI / ADI SOYADI]</span>, <span class="doldur">[ADRES]</span>, <span class="doldur">[MERSİS / VERGİ NO]</span>. İletişim: <a class="link" href="mailto:info@undustit.com">info@undustit.com</a>.</p>
 
     <h2>2. İşlenen veriler</h2>
     <ul>
@@ -46,37 +46,59 @@
       <li><b>Teknik tanımlayıcılar:</b> tarayıcına atanan anonim kullanıcı kimliği ve oturum bilgisi; altyapı sağlayıcısının tuttuğu teknik kayıtlar (IP adresi, tarih ve saat).</li>
       <li><b>İletişim verileri:</b> "haber ver" için bıraktığın e-posta adresi; iletişim formundaki ad, e-posta ve mesaj; vaka başvurusundaki firma adı, yetkili adı, e-posta, telefon ve stok bilgileri.</li>
       <li><b>Kâğıda yazılan fikirler:</b> broşürle kâğıda yazıp kutuya bıraktığın fikir, isteğe bağlı görünen adınla sitede herkese açık yayımlanır. Kâğıda yazdığın e-posta, LinkedIn adresi ya da telefon numarası yalnız fikrin ve sonuçlar hakkında sana ulaşmak için yönetim panelinde saklanır; sitede hiçbir yerde görünmez.</li>
-      <li><b>Ölçüm:</b> sitede hangi sayfaları açtığın, hangi bağlantı ve düğmelere tıkladığın (sayfanın hangi bölümünde), geldiğin başka sitenin adı (ör. google.com) ve fikir gönderme, “alırdım”, paylaşma gibi adımlar; zamanıyla ve aşağıdaki <code>ud_cihaz</code> kimliğiyle, kendi veritabanımızda. Amaç sitenin nasıl kullanıldığını görüp geliştirmektir. Adın, e-postan, IP adresin ya da yazdığın metinler bu kayda girmez; kayıtlar 180 gün sonra silinir.</li>
+      <li><b>Ürün talebi:</b> bir vakanın ürününü görmek, denemek ya da almak istediğinde bıraktığın ad, e-posta, telefon, şehir, adet ve not.</li>
+      <li><b>Hata kayıtları:</b> sayfada bir hata olursa hatanın metni, sayfanın adresi, tarayıcının türü ve varsa hesap kimliğin; yazdığın metinler bu kayda girmez.</li>
+      <li><b>Ölçüm (yalnız izin verirsen):</b> sitede hangi sayfaları açtığın, hangi bağlantı ve düğmelere tıkladığın (sayfanın hangi bölümünde), geldiğin başka sitenin adı (ör. google.com) ve fikir gönderme, “alırdım”, paylaşma gibi adımlar; zamanıyla ve aşağıdaki <code>ud_cihaz</code> kimliğiyle, kendi veritabanımızda. Bu kimlikle o tarayıcıdan yazılan fikirler ve “alırdım”lar da eşleştirilebilir. Adın, e-postan, IP adresin ya da yazdığın metinler bu kayda girmez.</li>
     </ul>
-    <p>Undustit tek bir çerez kullanır: <code>ud_cihaz</code>, tarayıcına atanan rastgele bir kimlik. Üç işi vardır: aynı tarayıcıdan bir fikre birden fazla “alırdım” denmesini önlemek, broşür gibi basılı bir bağlantıyla (QR kodu) gelenleri bir kez saymak ve siteye kaç farklı kişinin gelip neler yaptığını (yukarıdaki ölçüm) saymak. Adını, e-postanı ya da başka bir kişisel bilgini taşımaz; reklam ya da başka sitelerde izleme için kullanılmaz; iki yıl sonra kendiliğinden silinir. Tarayıcının yerel deposunda ayrıca yalnız tercihlerin (dil, görünüm), görünen adın, e-posta adresin (bir sonraki formda hazır gelsin diye) ve oturum bilgisi tutulur.</p>
+    <p>Undustit tek bir çerez kullanır: <code>ud_cihaz</code>, tarayıcına atanan rastgele bir kimlik; bir yıl sonra kendiliğinden silinir. İki ayrı işi vardır:</p>
+    <ul>
+      <li><b>Zorunlu:</b> fikir yazdığında ya da “alırdım” dediğinde, aynı tarayıcıdan bir fikre birden fazla “alırdım” denmesini önler. Bunlardan birini yapana kadar yazılmaz.</li>
+      <li><b>İzne bağlı:</b> yukarıdaki ölçüm ve broşür gibi basılı bir bağlantıyla (QR kodu) gelenleri bir kez saymak. İzin vermeden başlamaz. İznini sayfanın altındaki “Ölçüm tercihi” düğmesinden istediğin an geri alabilirsin; o andan sonra kayıt tutulmaz.</li>
+    </ul>
+    <p>Kimlik reklam ya da başka sitelerde izleme için kullanılmaz. Tarayıcının yerel deposunda ayrıca yalnız tercihlerin (dil, görünüm, ölçüm), görünen adın, e-posta adresin (bir sonraki formda hazır gelsin diye) ve oturum bilgisi tutulur.</p>
 
     <h2>3. İşleme amaçları</h2>
     <ul>
       <li>Platformu işletmek: fikirleri yayımlamak, talebi ve puanları ölçmek, perşembe değerlendirmesini hazırlamak.</li>
       <li>Kötüye kullanımı önlemek: günlük sınırlar, bildirilen içeriklerin incelenmesi.</li>
       <li>İstediğin bildirimleri göndermek, başvurulara ve mesajlara dönmek.</li>
-      <li>Hizmeti geliştirmek ve yasal yükümlülükleri yerine getirmek.</li>
+      <li>Hataları bulup düzeltmek ve yasal yükümlülükleri yerine getirmek.</li>
+      <li>İzin verdiysen, sitenin nasıl kullanıldığını görüp geliştirmek.</li>
     </ul>
 
     <h2>4. Hukuki sebepler</h2>
-    <p>Kişisel veriler KVKK'nın 5. maddesinin 2. fıkrasındaki şu sebeplere dayanılarak işlenir: bir sözleşmenin kurulması ve ifası (c), hukuki yükümlülük (ç), veri sorumlusunun meşru menfaati (f). Formlardaki onay kutusu, bu metni okuduğunu ve verinin yukarıdaki amaçlarla işlenmesini kabul ettiğini gösterir. <span class="doldur">[AVUKAT: açık rıza gerektiren işlemler varsa ayrıca belirtilecek]</span></p>
+    <p>Kişisel veriler KVKK'nın 5. maddesindeki şu sebeplere dayanılarak işlenir:</p>
+    <ul>
+      <li><b>Sözleşmenin kurulması ve ifası (5/2-c):</b> hesabın, fikirlerin ve vaka başvuruların; yarışma ve pay süreci.</li>
+      <li><b>Hukuki yükümlülük (5/2-ç):</b> yetkili kurumların talepleri, ödeme olduğunda mali kayıtlar.</li>
+      <li><b>Meşru menfaat (5/2-f):</b> mesajına ve talebine dönmek, tekrarlanan “alırdım”ları ve kötüye kullanımı önlemek, hata kayıtları.</li>
+      <li><b>Açık rıza (5/1):</b> yalnız ölçüm ile yayın ve duyuru e-postaları. İkisi de sen açana kadar kapalıdır; istediğin an geri alırsın, geri alman sitenin geri kalanını etkilemez.</li>
+    </ul>
+    <p><span class="doldur">[AVUKAT: sebep eşleştirmesi ve “haber ver” ile kazanan e-postalarının sebebi onaylanacak]</span></p>
 
     <h2>5. Aktarım</h2>
-    <p>Veriler, hizmeti sunmak için çalışılan altyapı sağlayıcılarına aktarılır: Supabase (veritabanı ve kimlik), Resend (e-posta gönderimi), GitHub Pages (barındırma). Bu sağlayıcıların sunucuları yurt dışında olabilir; aktarım KVKK'nın 9. maddesine uygun olarak yapılır. <span class="doldur">[AVUKAT: standart sözleşme / açık rıza / bildirim yöntemi]</span> Yasal zorunluluk hâlinde yetkili kurum ve kuruluşlarla paylaşılabilir.</p>
+    <p>Veriler, hizmeti sunmak için çalışılan altyapı sağlayıcılarına aktarılır: Supabase (veritabanı, dosya ve kimlik; sunucular Avrupa Birliği, İrlanda), Resend (e-posta gönderimi), Netlify (barındırma; sayfayı açan IP adresini teknik olarak görür) ve jsDelivr (bazı sayfalarda kullanılan açık kaynak kodların dağıtımı; IP adresini teknik olarak görür). Google ile giriş yaparsan Google hesabının adı ve e-postası bize gelir. Bu sağlayıcılar yurt dışındadır; aktarım KVKK'nın 9. maddesine göre yapılır. <span class="doldur">[AVUKAT: her sağlayıcı için standart sözleşme ve Kurum'a bildirim]</span> Vakayı açan firma, vakasındaki fikirleri ve fiyatların dağılımını görür; fiyatı kimin verdiğini görmez. Yasal zorunluluk hâlinde yetkili kurum ve kuruluşlarla paylaşılabilir.</p>
 
     <h2>6. Saklama süresi</h2>
+    <p><span class="doldur">[AVUKAT: süreler onaylanacak; değişirse supabase/28-kvkk.sql de değişir]</span></p>
     <ul>
-      <li>Fikirler ve katkılar, yayında kaldığı sürece. Geri çekilen fikir ve ona bağlı fiyat, puan ve yorumlar silinir.</li>
-      <li>Vaka başvuruları ve iletişim mesajları, sonuçlandıktan sonra <span class="doldur">[2 YIL]</span>.</li>
-      <li>"Haber ver" adresleri, bildirim gönderildikten sonra <span class="doldur">[6 AY]</span> ya da sen istediğinde silinir.</li>
-      <li>Teknik kayıtlar, altyapı sağlayıcısının saklama süreleri boyunca.</li>
+      <li>Hesap, fikirler ve katkılar: hesabını ya da fikrini silene kadar. Silinen fikirle ona bağlı fiyat, puan ve yorumlar da silinir.</li>
+      <li>İletişim mesajları, ürün talepleri ve vakaya dönüşmeyen başvurular: 2 yıl. Vakaya dönüşen başvuru, firmayla ilişki sürdükçe ve yasal süreler boyunca saklanır.</li>
+      <li>"Haber ver" adresleri: bildirim gönderildikten 6 ay sonra ya da sen istediğinde silinir.</li>
+      <li>Ölçüm kayıtları 180 gün, basılı bağlantıdan geliş kaydı 1 yıl, hata kayıtları 90 gün.</li>
+      <li>Altyapı sağlayıcılarının kendi teknik kayıtları, onların saklama süreleri boyunca.</li>
     </ul>
+    <p>Süresi dolan kayıtlar her gece kendiliğinden silinir.</p>
+
+    <h2>18 yaşından küçükler</h2>
+    <p>Undustit 18 yaşından küçüklere yönelik değildir. 18 yaşından küçük birinin verisini velisinin bilgisi olmadan aldığımızı öğrenirsek sileriz. <span class="doldur">[AVUKAT: yaş sınırı ve küçüklerin fikir gönderip pay alması]</span></p>
 
     <h2>7. Hakların</h2>
     <p>KVKK'nın 11. maddesi uyarınca; verinin işlenip işlenmediğini öğrenme, işlenmişse bilgi isteme, işleme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik ya da yanlışsa düzeltilmesini, şartlar oluşmuşsa silinmesini ya da yok edilmesini isteme, bu işlemlerin aktarılan kişilere bildirilmesini isteme, otomatik sistemlerle analiz sonucu aleyhine bir sonuç çıkmasına itiraz etme ve zarara uğradıysan giderilmesini talep etme hakların vardır.</p>
 
     <h2>8. Başvuru</h2>
-    <p>Taleplerini <span class="doldur">[E-POSTA]</span> adresine ya da <span class="doldur">[ADRES]</span> adresine yazılı olarak iletebilirsin. Başvurular en geç 30 gün içinde ücretsiz olarak yanıtlanır.</p>
+    <p>Hesabını ve ona bağlı kayıtları <a class="link" href="../benim/#sil">Benim sayfasından</a> kendin silebilirsin.</p>
+    <p>Taleplerini <a class="link" href="mailto:info@undustit.com">info@undustit.com</a> adresine ya da <span class="doldur">[ADRES]</span> adresine yazılı olarak iletebilirsin. Başvurular en geç 30 gün içinde ücretsiz olarak yanıtlanır.</p>
 
   </article>
 </main>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr" data-root="../" data-page="abonelik">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-t="abonelik.title.1">E-posta aboneliği · Undustit</title>
+<meta name="description" content="Undustit e-postalarından çık." data-ta="content:abonelik.attr.1">
+<!-- reached only from the link in an e-mail; never in search results -->
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FCF9F3">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="../assets/fonts/base.css">
+<link rel="stylesheet" href="../assets/ud.css">
+<script src="../assets/stil.js"></script>
+<style>
+.abonelik{max-width:620px;display:grid;gap:14px;margin-bottom:clamp(56px,8vw,112px);padding:clamp(20px,3vw,30px);border:1px solid var(--line-2);border-radius:var(--r-lg);background:var(--bg-2)}
+.abonelik p{color:var(--ink-2)}
+.abonelik .durum{font-size:15px;min-height:1.3em}
+.abonelik .durum.ok{color:var(--ok)}
+.abonelik .durum.bad{color:var(--err)}
+.abonelik .eylem{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-t="abonelik.a.1">İçeriğe geç</a>
+<header data-ud-nav></header>
+<main id="main" tabindex="-1" class="wrap">
+  <div class="phead">
+    <span class="eyebrow" data-t="abonelik.span.1">E-posta</span>
+    <h1 data-t="abonelik.h1.1">Aboneliğin</h1>
+  </div>
+  <div class="abonelik" id="abonelik"><p data-t="benim.p.2">Yükleniyor…</p></div>
+</main>
+<footer data-ud-foot></footer>
+<script src="../assets/ayar.js"></script>
+<script src="../assets/ud/db.js"></script>
+<script src="../assets/ud/temel.js"></script>
+<script src="../assets/ud/depo.js"></script>
+<script src="../assets/ud/arayuz.js"></script>
+<script src="../assets/ud/hareket.js"></script>
+<script>
+// The way out from an e-mail: /abonelik/?t=<token>&tur=comments|results|news. Nothing happens on opening the page
+// (mail scanners open links on their own); the person presses the button. The token is not kept in the address
+// after that, and the page never needs a sign-in (supabase/27-eposta-tercih.sql unsubscribe()).
+const { T, esc, ROOT, Store } = UD;
+const qs = new URLSearchParams(location.search);
+const anahtar = qs.get('t') || '', tur = qs.get('tur') || '';
+const kap = document.getElementById('abonelik');
+const TURLER = ['comments', 'results', 'news'];
+if (!/^[0-9a-f-]{36}$/i.test(anahtar) || !TURLER.includes(tur)){
+  kap.innerHTML = `<p>${T('abonelik.gecersiz')}</p><p><a class="link" href="${ROOT}benim/">${T('abonelik.tercihler')}</a></p>`;
+} else {
+  kap.innerHTML = `<p>${T('abonelik.soru', { tur:'<b>' + esc(T('abonelik.tur.' + tur)) + '</b>' })}</p>
+    <div class="eylem"><button type="button" class="btn sig" id="cik">${T('abonelik.cik')}</button><a class="link" href="${ROOT}benim/">${T('abonelik.tercihler')}</a></div>
+    <p class="durum" role="status" aria-live="polite"></p>`;
+  const b = kap.querySelector('#cik'), durum = kap.querySelector('.durum');
+  b.onclick = () => {
+    b.disabled = true;
+    Store.abonelikBitir(anahtar, tur).then(sonuc => {
+      if (sonuc === 'tamam'){
+        try { history.replaceState(null, '', location.pathname); } catch(e){}
+        b.remove();
+        durum.className = 'durum ok';
+        durum.textContent = T('abonelik.tamam', { tur:T('abonelik.tur.' + tur) });
+      } else { durum.className = 'durum bad'; durum.textContent = T('abonelik.gecersiz'); }
+    }).catch(() => { b.disabled = false; durum.className = 'durum bad'; durum.textContent = T('abonelik.hata'); });
+  };
+}
+</script>
+</body>
+</html>

@@ -65,8 +65,6 @@ table.split{width:100%;border-collapse:collapse;font-size:15px}
 .open ol{margin:0;padding-inline-start:20px;color:var(--ink-2);display:grid;gap:8px;font-weight:300}
 .basvuru{display:grid;gap:14px}
 .basvuru .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
-.basvuru .onay{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--ink-2)}
-.basvuru .onay input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
 .basvuru .durum{font-size:14px;min-height:1.4em}
 .basvuru input[type=file]{font-size:14px;padding:8px 0}
 .basvuru .b-not{color:var(--muted);font-size:12.5px}
@@ -237,7 +235,7 @@ ac.onclick = () => {
     grup(T('vakalar.js.b.grup.iletisim')) +
     `<div class="iki">${alan('firma', T('vakalar.js.b.firma'), 'text', true, 120, T('vakalar.js.b.firma.ipucu'), 'organization')}${alan('kisi', T('vakalar.js.b.kisi'), 'text', false, 80, '', 'name')}</div>` +
     `<div class="iki">${alan('eposta', T('vakalar.js.b.eposta'), 'email', true, 160, '', 'email', T('vakalar.js.b.eposta.not'))}${alan('telefon', T('vakalar.js.b.telefon'), 'tel', false, 40, '', 'tel')}</div>` +
-    `<label class="onay"><input type="checkbox" name="onay" required><span>${T('vakalar.js.b.onay')}${UD.kvkkLink()}</span></label>` +
+    `<p class="bilgi">${T('vakalar.js.b.bilgi')}${UD.kvkkLink()}</p>` +
     `<div><button type="submit" class="btn sig">${T('vakalar.js.b.gonder')} ${ICON.arrow}</button></div>` +
     `<p class="durum" role="status" aria-live="polite"></p>` });
   // the prize amount is asked only when a prize is on offer
@@ -268,7 +266,6 @@ ac.onclick = () => {
     if (v('stok').length < 3) return fail(T('vakalar.js.b.hata.stok'), 'stok');
     if (v('firma').length < 2) return fail(T('vakalar.js.b.hata.firma'), 'firma');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('eposta'))) return fail(T('vakalar.js.b.hata.eposta'), 'eposta');
-    if (!f.onay.checked) return fail(T('vakalar.js.b.hata.onay'), 'onay');
     const gonder = f.querySelector('[type=submit]'); gonder.disabled = true; say(T('vakalar.js.b.gidiyor'));
     // the photo goes up first; if it cannot, the application waits so nothing is lost silently
     const dosya = f.gorsel.files && f.gorsel.files[0];

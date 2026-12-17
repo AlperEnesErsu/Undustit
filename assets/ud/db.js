@@ -14,7 +14,8 @@ const TABLES = {
   puanlar: ['ratings', { fikir_id:'idea_id', uye:'member_id', olcut:'criterion', puan:'score', zaman:'updated_at' }],
   yorumlar: ['comments', { id:'id', fikir_id:'idea_id', uye:'member_id', tur:'kind', metin:'body', zaman:'created_at', ad:'display_name', gizli:'hidden' }],
   cihaz_izleri: ['device_marks', { fikir_id:'idea_id', cihaz:'device', tur:'kind', uye:'member_id', zaman:'created_at' }],
-  haber_istekleri: ['notify_requests', { id:'id', uye:'member_id', eposta:'email', fikir_id:'idea_id', tur:'kind', gonderildi:'sent_at', zaman:'created_at' }],
+  eposta_tercihleri: ['email_prefs', { uye:'member_id', yorum:'comments', sonuc:'results', duyuru:'news', anahtar:'token', zaman:'updated_at' }],
+  haber_istekleri: ['notify_requests',{ id:'id', uye:'member_id', eposta:'email', fikir_id:'idea_id', tur:'kind', gonderildi:'sent_at', zaman:'created_at' }],
   fikir_bildirimleri: ['idea_reports', { id:'id', fikir_id:'idea_id', uye:'member_id', neden:'reason', aciklama:'details', durum:'status', zaman:'created_at' }],
   iletisim_mesajlari: ['contact_messages', { id:'id', gonderen:'sender_id', ad:'name', eposta:'email', konu:'topic', mesaj:'message', durum:'status', zaman:'created_at' }],
   numune_talepleri: ['product_requests', { id:'id', gonderen:'sender_id', vaka_id:'case_id', amac:'purpose', tur:'requester_type', ad:'name', eposta:'email',
@@ -58,8 +59,11 @@ const RPC = {
   olcum_raporu: ['site_report', { gun:'p_days' }],
   olcum_ziyaretciler: ['site_visitors', { gun:'p_days', sinir:'p_limit' }],
   olcum_yolculuk: ['site_journey', { cihaz:'p_device' }],
+  abonelik_bitir: ['unsubscribe', { anahtar:'p_token', tur:'p_kind' }],
   kagit_fikir_ekle: ['add_paper_idea', { vaka:'p_case_id', kategori:'p_category', baslik:'p_title', problem:'p_problem', cozum:'p_solution',
     ad:'p_display_name', iletisim:'p_contact', kaynak:'p_source', not:'p_note' }],
+  vaka_fiyatlari: ['case_prices', { v:'p_case_id' }],
+  hesap_sil: ['delete_my_account', {}],
   is_admin: ['is_admin', {}]
 };
 

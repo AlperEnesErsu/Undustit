@@ -54,6 +54,15 @@
 .haberler{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .haberler li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg-2)}
 .haberler small{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.tercihler{display:grid;gap:4px;margin:0;padding:0;border:0}
+.tercihler label{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;gap:2px 12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tercihler label:last-child{border-bottom:0}
+.tercihler input{grid-row:1 / span 2;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.tercihler b{display:block;font-weight:500;line-height:1.35;color:var(--ink)}
+.tercihler small{display:block;grid-column:2;line-height:1.4}
+.tercih-alt{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.sil-evet{background:var(--err);border-color:var(--err);color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (max-width:560px){.ozet3 > div{padding:12px 10px 12px 0}.ozet3 > div + div{padding-inline-start:10px}.ozet3 span{font-size:9.5px;letter-spacing:.04em}}
 </style>
 </head>
@@ -69,9 +78,11 @@
   <div class="benim">
     <div class="ozet3" id="ozet" aria-live="polite"></div>
     <section class="hesap" id="hesap" aria-labelledby="hs-h"><h2 id="hs-h" data-t="benim.h2.1">Hesabın</h2><div id="hesap-ic"><p data-t="benim.p.2">Yükleniyor…</p></div></section>
+    <section class="hesap" id="tercih" aria-labelledby="tr-h"><h2 id="tr-h" data-t="benim.h2.5">E-posta bildirimleri</h2><div id="tercih-ic"></div></section>
     <section class="blok" aria-labelledby="fk-h"><h2 id="fk-h" data-t="benim.h2.2">Fikirlerin</h2><div id="fikirlerim"></div></section>
     <section class="blok" aria-labelledby="al-h"><h2 id="al-h" data-t="benim.h2.3">“Alırdım” dediklerin</h2><div id="alirdim"></div></section>
     <section class="blok" aria-labelledby="hb-h"><h2 id="hb-h" data-t="benim.h2.4">Haber beklediklerin</h2><div id="haberler"></div></section>
+    <section class="hesap" id="sil" aria-labelledby="sl-h"><h2 id="sl-h" data-t="benim.h2.6">Hesabını sil</h2><div id="sil-ic"></div></section>
   </div>
 </main>
 <footer data-ud-foot></footer>
@@ -181,9 +192,63 @@ function hesapCiz(){
   });
 }
 
+// e-mail preferences: three switches and "Kaydet"; the state under them says whether what is shown is saved
+// (supabase/27-eposta-tercih.sql). An anonymous account has no address yet: it is told to link one first.
+let tercihSira = 0;
+function tercihCiz(){
+  const no = ++tercihSira, kap = document.getElementById('tercih-ic');
+  Store.tercihler().then(t => {
+    if (no !== tercihSira) return;
+    if (!t){ kap.innerHTML = `<p>${T('benim.js.tercih.yok')}</p>`; return; }
+    const satir = (ad, k) => `<label><input type="checkbox" name="${ad}"${t[ad] ? ' checked' : ''}><b>${T('benim.js.tercih.' + ad)}</b><small>${T('benim.js.tercih.' + ad + '.not')}</small></label>`;
+    kap.innerHTML = `<p>${T('benim.js.tercih.not')}</p>
+      <form id="tercih-form" novalidate><fieldset class="tercihler"><legend class="sr-only">${T('benim.h2.5')}</legend>${satir('yorum')}${satir('sonuc')}${satir('duyuru')}</fieldset>
+      <div class="tercih-alt"><button type="submit" class="btn sig sm">${T('benim.js.tercih.kaydet')}</button><p class="durum" role="status" aria-live="polite"></p></div></form>`;
+    const f = kap.querySelector('form'), durum = kap.querySelector('.durum');
+    const say = (m, k) => { durum.textContent = m; durum.className = 'durum' + (k ? ' ' + k : ''); };
+    let kayitli = { ...t };
+    const simdiki = () => ({ yorum:f.yorum.checked, sonuc:f.sonuc.checked, duyuru:f.duyuru.checked });
+    f.onchange = () => { const s = simdiki(); say(['yorum', 'sonuc', 'duyuru'].some(k => s[k] !== kayitli[k]) ? T('benim.js.tercih.degisti') : ''); };
+    f.onsubmit = e => {
+      e.preventDefault();
+      const b = f.querySelector('button'); b.disabled = true;
+      Store.tercihKaydet(simdiki()).then(k => { kayitli = k; say(T('benim.js.tercih.kaydedildi'), 'ok'); })
+        .catch(() => say(T('benim.js.tercih.hata'), 'bad')).then(() => { b.disabled = false; });
+    };
+  }).catch(() => { if (no === tercihSira) kap.innerHTML = `<p>${T('benim.js.tercih.hata')}</p>`; });
+}
+
+// deleting the account: first what goes, then a second, separate press. An anonymous visitor may do it as well: what
+// they wrote hangs on this browser's account. With nothing on the server yet there is nothing to delete.
+function silCiz(){
+  const kap = document.getElementById('sil-ic'), bolum = document.getElementById('sil');
+  Store.hesap().then(h => {
+    bolum.hidden = !!h && !h.var;
+    const ilk = () => {
+      kap.innerHTML = `<p>${T('benim.js.sil.metin')}</p><div><button type="button" class="btn alt sm" id="sil-ac">${T('benim.js.sil.ac')}</button></div>`;
+      kap.querySelector('#sil-ac').onclick = sor;
+    };
+    const sor = () => {
+      kap.innerHTML = `<p><b>${T('benim.js.sil.emin')}</b> ${T('benim.js.sil.geri')}</p>
+        <div class="tercih-alt"><button type="button" class="btn alt sm" id="sil-vaz">${T('benim.js.sil.vazgec')}</button><button type="button" class="btn sm sil-evet" id="sil-evet">${T('benim.js.sil.evet')}</button></div><p class="durum" role="status" aria-live="polite"></p>`;
+      const durum = kap.querySelector('.durum'), evet = kap.querySelector('#sil-evet');
+      kap.querySelector('#sil-vaz').onclick = () => { ilk(); kap.querySelector('#sil-ac').focus(); };
+      kap.querySelector('#sil-vaz').focus();
+      evet.onclick = () => {
+        evet.disabled = true; durum.className = 'durum'; durum.textContent = T('benim.js.sil.gidiyor');
+        Store.hesapSil().then(() => {
+          document.querySelector('.benim').innerHTML = `<section class="hesap" id="silindi" tabindex="-1"><h2>${T('benim.js.sil.tamam')}</h2><p>${T('benim.js.sil.tamam.not')}</p></section>`;
+          document.getElementById('silindi').focus();
+        }).catch(err => { evet.disabled = false; durum.className = 'durum bad'; durum.textContent = err && err.code === 'P0001' ? err.message : T('benim.js.sil.hata'); });
+      };
+    };
+    ilk();
+  });
+}
+
 // the store tells us when "I" change (signed in, out, back from the e-mail link)
 let kim = null;
-Store.sub(() => { if (Store.uid !== kim){ kim = Store.uid; hesapCiz(); haberCiz(); } });
+Store.sub(() => { if (Store.uid !== kim){ kim = Store.uid; hesapCiz(); haberCiz(); tercihCiz(); silCiz(); } });
 </script>
 </body>
 </html>

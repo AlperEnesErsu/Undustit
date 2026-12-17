@@ -69,6 +69,52 @@ test('alırdım: hazır fiyat tek dokunuşta kaydeder, Perşembe uzaklığı gö
   await expect(page.locator('#fikirlerim .hedef')).toContainText('kişi daha');
 });
 
+test('kartta alırdım sonrası e-posta sorulur, bir kez; şimdi değil o oturumda kapatır', async ({ page }) => {
+  await hazirla(page, tohum());
+  await page.goto('/fikirler/');
+  const kart = page.locator('.icard', { hasText:'numara 0' });
+  await kart.locator('.vote').click();
+  await kart.locator('.buy-q .chip').first().click();
+  const sor = page.locator('.ud-sor');
+  await expect(sor).toBeVisible();
+  await sor.locator('input[type=email]').fill('ad@ornek.com');
+  await sor.locator('[type=submit]').click();
+  await expect(sor.locator('.haber-tamam')).toContainText('ad@ornek.com');
+  const kayit = await page.evaluate(() => JSON.parse(localStorage.getItem('ud-haber') || '[]'));
+  expect(kayit.map(x => x.tur)).toEqual(['alirdim']);
+  // answered: no "not now" left; closed, it is not asked again in this session
+  await expect(sor.locator('.sor-gec')).toHaveCount(0);
+  await sor.locator('.x').click();
+  await expect(sor).toHaveCount(0);
+  const baska = page.locator('.icard', { hasText:'numara 1' });
+  await baska.locator('.vote').click();
+  await baska.locator('.buy-q .chip').first().click();
+  await expect(baska.locator('.buy-mine')).toBeVisible();
+  await expect(page.locator('.ud-sor')).toHaveCount(0);
+});
+
+test('kayıt sekmesi firmayı vaka başvurusuna yollar', async ({ page }) => {
+  await hazirla(page);
+  await page.goto('/giris/?mod=kayit');
+  await page.locator('[data-mod=kayit]').click();
+  await expect(page.locator('.g-firma a')).toHaveAttribute('href', /nasil\/#vakani-ac$/);
+});
+
+test('kartta alırdım sonrası şimdi değil: o oturumda bir daha sorulmaz', async ({ page }) => {
+  await hazirla(page, tohum());
+  await page.goto('/fikirler/');
+  const kart = page.locator('.icard', { hasText:'numara 0' });
+  await kart.locator('.vote').click();
+  await kart.locator('.buy-q .chip').first().click();
+  await page.locator('.ud-sor .sor-gec').click();
+  await expect(page.locator('.ud-sor')).toHaveCount(0);
+  const baska = page.locator('.icard', { hasText:'numara 2' });
+  await baska.locator('.vote').click();
+  await baska.locator('.buy-q .chip').first().click();
+  await expect(baska.locator('.buy-mine')).toBeVisible();
+  await expect(page.locator('.ud-sor')).toHaveCount(0);
+});
+
 test('paylaş: görsel kart hazırlanır, ağ bağlantıları fikrin adresini taşır', async ({ page }, info) => {
   await hazirla(page, tohum());
   await page.goto('/fikirler/');

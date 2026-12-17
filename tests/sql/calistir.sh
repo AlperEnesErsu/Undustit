@@ -28,3 +28,10 @@ run tests/sql/kontrol.sql
 run supabase/26-olcum.sql
 run supabase/26-olcum.sql
 run tests/sql/olcum.sql
+run tests/sql/eposta.sql
+# 28 changes what 20 to 27 made, so it runs on the real chain, in a database of its own
+psql -v ON_ERROR_STOP=1 -q -X -c 'drop database if exists kvkk' -c 'create database kvkk'
+export PGDATABASE=kvkk
+run tests/sql/0-supabase-taklit.sql
+for f in supabase/sema.sql supabase/{2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,23,24,25,26,27}-*.sql supabase/28-kvkk.sql supabase/28-kvkk.sql; do run "$f"; done
+run tests/sql/kvkk.sql

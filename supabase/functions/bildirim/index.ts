@@ -4,6 +4,10 @@
 //   basvuru_durum    the admin marked an application "İncelendi" or "Ret": the company hears it
 //   yayinda          a case went from draft to open: its companies get the link to share
 //   kazanan          a winner was chosen: the idea's writer (when their account has an address) and the companies
+//   yorum            someone commented on an idea (27-eposta-tercih.sql, at most once per idea per 6 hours): its writer
+// The writer's two (comment, win) follow their e-mail preferences (email_prefs) and carry a one-click way out
+// (/abonelik/?t=<token>&tur=<kind>, also as a List-Unsubscribe header); mail to companies and admins is part of a
+// process they started and does not ask.
 // The texts are Turkish with one English line, like firma-davet. Nothing here decides anything: it only reads
 // the rows the trigger named and sends. Until Resend's domain is verified, sending fails quietly (the trigger
 // never blocks the change that called it).
@@ -21,7 +25,16 @@ const kutu = (html: string, en: string) =>
 const dugme = (href: string, t: string) =>
   `<p><a href="${esc(href)}" style="display:inline-block;background:#1F2F86;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600">${esc(t)}</a></p>`;
 
-export type Eposta = { to: string[]; subject: string; html: string };
+export type Eposta = { to: string[]; subject: string; html: string; headers?: Record<string, string> };
+type Tercih = { comments: boolean; results: boolean; news: boolean; token: string };
+
+// the way out of one kind of e-mail, with a link to where all of them are chosen
+export const cikisAdresi = (site: string, token: string, tur: 'comments' | 'results' | 'news') =>
+  site + 'abonelik/?t=' + encodeURIComponent(token) + '&tur=' + tur;
+const cikis = (adres: string, site: string, neden: string) =>
+  `<p style="color:#888;font-size:12px">${neden} <a href="${esc(adres)}" style="color:#888">Bu e-postaları alma</a> · ` +
+  `<a href="${esc(site + 'benim/')}" style="color:#888">E-posta tercihlerin</a></p>`;
+const TURLER: Record<string, string> = { yorum: 'yorum yaptı', oneri: 'bir öneri yazdı', endise: 'bir endişesini yazdı' };
 
 // the texts, apart from the sending, so they can be read and tested on their own
 export const METIN = {
@@ -50,11 +63,22 @@ export const METIN = {
       `<p>Bağlantıyı müşterilerinizle, çalışanlarınızla ve sosyal medyada paylaşın: ne kadar çok kişi görürse o kadar çok fikir gelir. Gelen fikirleri ve talepleri firma panelinden izleyebilirsiniz.</p>` +
       dugme(o.link, 'Vaka sayfasını aç'), `Your case ${esc(o.vaka)} is live on Undustit for ${o.gun} days. Share the link.`),
   }),
-  kazananSahip: (o: { fikir: string; vaka: string; link: string }): Omit<Eposta, 'to'> => ({
+  kazananSahip: (o: { fikir: string; vaka: string; link: string; cikis?: string; site?: string }): Omit<Eposta, 'to'> => ({
     subject: 'Fikrin kazandı: Undustit',
+    ...(o.cikis ? { headers: { 'List-Unsubscribe': `<${o.cikis}>` } } : {}),
     html: kutu(`<p>Tebrikler! <b>${esc(o.fikir)}</b> fikrin <b>${esc(o.vaka)}</b> vakasının kazananı seçildi.</p>` +
       `<p>Kazanç payı ve sonraki adımlar için kısa süre içinde sana yazacağız; bu e-postayı yanıtlayarak da bize ulaşabilirsin.</p>` + dugme(o.link, 'Fikrini gör'),
-      `Congratulations: your idea ${esc(o.fikir)} won the case ${esc(o.vaka)}. We will write to you about the next steps.`),
+      `Congratulations: your idea ${esc(o.fikir)} won the case ${esc(o.vaka)}. We will write to you about the next steps.`) +
+      (o.cikis ? cikis(o.cikis, o.site ?? '', 'Fikrin bir vakada kazanınca haber veriyoruz.') : ''),
+  }),
+  yorum: (o: { fikir: string; kim: string; tur: string; metin: string; link: string; cikis: string; site: string }): Omit<Eposta, 'to'> => ({
+    subject: `Fikrine yorum geldi: ${o.fikir}`,
+    headers: { 'List-Unsubscribe': `<${o.cikis}>` },
+    html: kutu(`<p>${o.kim ? '<b>' + esc(o.kim) + '</b>' : 'Biri'} <b>${esc(o.fikir)}</b> fikrine ${TURLER[o.tur] ?? TURLER.yorum}:</p>` +
+      `<blockquote style="margin:12px 0;padding:10px 14px;border-left:3px solid #ccc;color:#333">${esc(o.metin.length > 300 ? o.metin.slice(0, 299) + '…' : o.metin)}</blockquote>` +
+      dugme(o.link, 'Fikrini ve yorumları gör') +
+      `<p style="color:#555;font-size:13px">Aynı fikre gelen yorumlar için en çok altı saatte bir yazarız.</p>`,
+      `Someone commented on your idea ${esc(o.fikir)}.`) + cikis(o.cikis, o.site, 'Fikrine yorum gelince haber veriyoruz.'),
   }),
   kazananFirma: (o: { fikir: string; vaka: string; link: string }): Omit<Eposta, 'to'> => ({
     subject: `Kazanan seçildi: ${o.vaka}`,
@@ -81,6 +105,19 @@ if (import.meta.main) Deno.serve(async (req) => {
     return out;
   };
   const firmalar = async (vakaId: string) => ((await db.from('case_companies').select('email').eq('case_id', vakaId)).data ?? []).map((r) => r.email);
+  // the writer's own address when the account has one (anonymous accounts and paper ideas have none:
+  // the admin reaches those from the contact on the paper)
+  const sahipAdresi = async (ideaId: string, ownerId: string | null) => {
+    if (!ownerId) return null;
+    if ((await db.from('paper_ideas').select('idea_id').eq('idea_id', ideaId).maybeSingle()).data) return null;
+    const u = (await db.auth.admin.getUserById(ownerId)).data?.user;
+    return u && !u.is_anonymous && u.email ? u.email : null;
+  };
+  // their preferences; the row (and its token for the way out) is made on first need, with the defaults
+  const tercih = async (uid: string): Promise<Tercih | null> => {
+    await db.from('email_prefs').upsert({ member_id: uid }, { onConflict: 'member_id', ignoreDuplicates: true });
+    return ((await db.from('email_prefs').select('comments, results, news, token').eq('member_id', uid).maybeSingle()).data as Tercih | null);
+  };
 
   const gidecek: Eposta[] = [];
   if (olay === 'basvuru' || olay === 'basvuru_durum') {
@@ -103,13 +140,23 @@ if (import.meta.main) Deno.serve(async (req) => {
       const { data: fk } = await db.from('ideas').select('id, owner_id, title').eq('id', v.winner_idea_id).maybeSingle();
       if (fk) {
         const link = site + 'fikirler/?f=' + encodeURIComponent(fk.owner_id + ':' + fk.id);
-        // the writer's own address when the account has one (anonymous accounts and paper ideas have none:
-        // the admin reaches those from the contact on the paper)
-        const kagit = (await db.from('paper_ideas').select('idea_id').eq('idea_id', fk.id).maybeSingle()).data;
-        const sahip = kagit || !fk.owner_id ? null : (await db.auth.admin.getUserById(fk.owner_id)).data?.user?.email;
-        if (sahip) gidecek.push({ to: [sahip], ...METIN.kazananSahip({ fikir: fk.title, vaka: v.title, link }) });
+        const sahip = await sahipAdresi(fk.id, fk.owner_id);
+        const t = sahip ? await tercih(fk.owner_id) : null;
+        // no preferences row (the table is missing): the news still goes, as before 27
+        if (sahip && (!t || t.results)) gidecek.push({ to: [sahip], ...METIN.kazananSahip({ fikir: fk.title, vaka: v.title, link,
+          ...(t ? { cikis: cikisAdresi(site, t.token, 'results'), site } : {}) }) });
         if (f.length) gidecek.push({ to: f, ...METIN.kazananFirma({ fikir: fk.title, vaka: v.title, link: sayfa(v.id) }) });
       }
+    }
+  } else if (olay === 'yorum') {
+    const { data: y } = await db.from('comments').select('id, idea_id, member_id, kind, body, display_name, hidden').eq('id', id).maybeSingle();
+    if (!y) return new Response('yorum yok', { status: 404 });
+    const { data: fk } = await db.from('ideas').select('id, owner_id, title, hidden').eq('id', y.idea_id).maybeSingle();
+    if (fk && !fk.hidden && !y.hidden && fk.owner_id !== y.member_id) {
+      const sahip = await sahipAdresi(fk.id, fk.owner_id);
+      const t = sahip ? await tercih(fk.owner_id) : null;
+      if (sahip && t && t.comments) gidecek.push({ to: [sahip], ...METIN.yorum({ fikir: fk.title, kim: y.display_name ?? '', tur: y.kind, metin: y.body ?? '',
+        link: site + 'fikirler/?f=' + encodeURIComponent(fk.owner_id + ':' + fk.id), cikis: cikisAdresi(site, t.token, 'comments'), site }) });
     }
   } else return new Response('bilinmeyen olay', { status: 400 });
 
@@ -118,7 +165,7 @@ if (import.meta.main) Deno.serve(async (req) => {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env('RESEND_API_KEY'), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env('HABER_GONDEREN'), to: e.to, subject: e.subject, html: e.html }),
+      body: JSON.stringify({ from: env('HABER_GONDEREN'), to: e.to, subject: e.subject, html: e.html, ...(e.headers ? { headers: e.headers } : {}) }),
     });
     if (r.ok) gitti++;
   }

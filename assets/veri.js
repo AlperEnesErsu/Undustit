@@ -468,6 +468,10 @@
       return data;
     },
     talepFiyatlari: async vakaId => {
+      // a company gets the prices without whose they are (28-kvkk.sql); before that migration, the rows themselves
+      const f = await DB.rpc(istemci(), 'vaka_fiyatlari', { v:vakaId });
+      if (!f.error) return f.data.map(r => ({ fikirId:r.idea_id, fiyat:Number(r.price) }));
+      if (f.error.code !== 'PGRST202' && f.error.code !== '42883') throw hata(f.error);
       const ids = (await sorgu(DB.from(istemci(), 'fikirler').select('id').eq('vaka_id', vakaId))).map(r => r.id);
       if (!ids.length) return [];
       return (await sorgu(DB.from(istemci(), 'talepler').select('fikir_id,fiyat').in('fikir_id', ids).limit(50000))).map(r => ({ fikirId:r.fikir_id, fiyat:Number(r.fiyat) }));
